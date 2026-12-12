@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Case Compiler</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#172b3a;font-family:Arial,sans-serif}
+header{background:#102b46;color:white;padding:22px;text-align:center}
+header h1{margin:0;font-size:25px}
+header p{margin:8px 0 0}
+main{max-width:850px;margin:22px auto;padding:12px}
+.card{background:white;padding:18px;margin-bottom:16px;border-radius:13px;box-shadow:0 2px 9px #0001}
+h2{font-size:19px}
+input,select,button{width:100%;padding:12px;margin:7px 0;border:1px solid #ccd6df;border-radius:8px;font-size:16px}
+button{background:#d6a84f;color:#102b46;border:0;font-weight:bold;cursor:pointer}
+.lang{width:auto;background:white;color:#102b46}
+.case{padding:12px;border-bottom:1px solid #ddd}
+.small{color:#657786;font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+<button class="lang" onclick="changeLang()">English / اردو</button>
+<h1 id="heading">⚖️ AI Case Compiler</h1>
+<p id="subtitle">پاکستان کے وکلاء کے لیے قانونی معاون</p>
+</header>
+
+<main>
+<div class="card">
+<h2 id="welcome">آپ کا ڈیجیٹل قانونی معاون</h2>
+<p id="intro">اپنے مقدمات ایک جگہ منظم کریں۔</p>
+</div>
+
+<div class="card">
+<h2 id="newTitle">نیا مقدمہ شامل کریں</h2>
+
+<form id="caseForm">
+<input id="caseName" placeholder="مقدمے کا عنوان" required>
+<input id="court" placeholder="عدالت کا نام">
+<input id="caseNumber" placeholder="کیس نمبر">
+
+<select id="caseType">
+<option value="Civil">سول مقدمہ / Civil</option>
+<option value="Criminal">فوجداری مقدمہ / Criminal</option>
+</select>
+
+<button type="submit" id="saveBtn">مقدمہ محفوظ کریں</button>
+</form>
+</div>
+
+<div class="card">
+<h2 id="listTitle">میرے مقدمات</h2>
+<input id="search" placeholder="مقدمہ تلاش کریں">
+<div id="caseList"></div>
+</div>
+
+<div class="card small" id="notice">
+نوٹ: یہ ابتدائی ورژن ہے۔ ڈیٹا فی الحال اسی براؤزر میں محفوظ ہوگا۔ قانونی تجزیہ، دستاویزات کی جانچ اور کلاؤڈ بیک اپ اگلے مراحل میں شامل کیے جائیں گے۔
+</div>
+</main>
+
+<script>
+let cases=JSON.parse(localStorage.getItem("cases")||"[]");
+let language="ur";
+
+function showCases(){
+let q=document.getElementById("search").value.toLowerCase();
+let list=document.getElementById("caseList");
+let filtered=cases.filter(c=>
+(c.name+" "+c.court+" "+c.number).toLowerCase().includes(q)
+);
+
+list.innerHTML="";
+
+if(filtered.length===0){
+list.innerHTML="<p>کوئی مقدمہ موجود نہیں۔</p>";
+return;
+}
+
+filtered.forEach(c=>{
+let div=document.createElement("div");
+div.className="case";
+
+let title=document.createElement("b");
+title.textContent=c.name;
+
+let details=document.createElement("div");
+details.className="small";
+details.textContent=c.court+" | "+c.number+" | "+c.type;
+
+div.append(title,details);
+list.appendChild(div);
+});
+}
+
+document.getElementById("caseForm").addEventListener("submit",function(e){
+e.preventDefault();
+
+cases.unshift({
+name:document.getElementById("caseName").value.trim(),
+court:document.getElementById("court").value.trim(),
+number:document.getElementById("caseNumber").value.trim(),
+type:document.getElementById("caseType").value
+});
+
+localStorage.setItem("cases",JSON.stringify(cases));
+this.reset();
+showCases();
+});
+
+document.getElementById("search").addEventListener("input",showCases);
+
+function changeLang(){
+language=language==="ur"?"en":"ur";
+
+document.documentElement.lang=language;
+document.documentElement.dir=language==="ur"?"rtl":"ltr";
+
+document.getElementById("subtitle").textContent=
+language==="ur"?"پاکستان کے وکلاء کے لیے قانونی معاون":"Legal Assistant for Lawyers in Pakistan";
+
+document.getElementById("welcome").textContent=
+language==="ur"?"آپ کا ڈیجیٹل قانونی معاون":"Your Digital Legal Assistant";
+
+document.getElementById("intro").textContent=
+language==="ur"?"اپنے مقدمات ایک جگہ منظم کریں۔":"Manage all your cases in one place.";
+
+document.getElementById("newTitle").textContent=
+language==="ur"?"نیا مقدمہ شامل کریں":"Add New Case";
+
+document.getElementById("caseName").placeholder=
+language==="ur"?"مقدمے کا عنوان":"Case Title";
+
+document.getElementById("court").placeholder=
+language==="ur"?"عدالت کا نام":"Court Name";
+
+document.getElementById("caseNumber").placeholder=
+language==="ur"?"کیس نمبر":"Case Number";
+
+document.getElementById("saveBtn").textContent=
+language==="ur"?"مقدمہ محفوظ کریں":"Save Case";
+
+document.getElementById("listTitle").textContent=
+language==="ur"?"میرے مقدمات":"My Cases";
+
+document.getElementById("search").placeholder=
+language==="ur"?"مقدمہ تلاش کریں":"Search Cases";
+
+document.getElementById("notice").textContent=
+language==="ur"?
+"نوٹ: ڈیٹا فی الحال اسی براؤزر میں محفوظ ہوگا۔ قانونی تجزیہ اور کلاؤڈ بیک اپ اگلے مراحل میں شامل ہوں گے۔":
+"Note: Data is currently stored in this browser. Legal analysis and cloud backup will be added in later stages.";
+
+showCases();
+}
+
+showCases();
+</script>
+</body>
+</html>
