@@ -65,6 +65,7 @@ button.danger{background:#fee2e2;color:#991b1b}
 </div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script>
 let cases=JSON.parse(localStorage.getItem("cases")||"[]");
 let language="ur";
@@ -140,6 +141,44 @@ function showCases(){
   renderFileList(c.id,filesBox);
  });
 }
+async function readAttachment(f,output){
+ output.value=language==="ur"?"دستاویز پڑھی جا رہی ہے، براہِ کرم انتظار کریں...":"Reading document, please wait...";
+ let worker;
+ try{
+  if(!window.Tesseract)throw new Error("OCR لائبریری لوڈ نہیں ہوئی۔ انٹرنیٹ کنکشن چیک کریں۔");
+  worker=await Tesseract.createWorker("eng+urd");
+  let text="";
+  const isPdf=f.type==="application/pdf" || f.name.toLowerCase().endsWith(".pdf");
+  if(isPdf){
+   if(!window.pdfjsLib)throw new Error("PDF لائبریری لوڈ نہیں ہوئی۔");
+   pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+   const pdf=await pdfjsLib.getDocument({data:await f.blob.arrayBuffer()}).promise;
+   for(let p=1;p<=pdf.numPages;p++){
+    const page=await pdf.getPage(p);
+    const content=await page.getTextContent();
+    let pageText=content.items.map(x=>x.str).join(" ").trim();
+    if(!pageText){
+     const viewport=page.getViewport({scale:2});
+     const canvas=document.createElement("canvas");
+     canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+     await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+     const result=await worker.recognize(canvas);
+     pageText=result.data.text||"";
+     canvas.width=0;canvas.height=0;
+    }
+    text+="\n\n--- صفحہ "+p+" ---\n"+pageText;
+   }
+  }else{
+   const result=await worker.recognize(f.blob);
+   text=result.data.text||"";
+  }
+  output.value=text.trim() || (language==="ur"?"متن نہیں ملا۔ تصویر صاف اور سیدھی رکھ کر دوبارہ کوشش کریں۔":"No text found. Try a clear, upright image.");
+ }catch(err){
+  output.value=(language==="ur"?"پڑھنے میں مسئلہ: ":"Could not read: ")+(err.message||"Unknown error");
+ }finally{
+  if(worker)await worker.terminate();
+ }
+}
 async function renderFileList(caseId,box){
  box.replaceChildren();
  try{
@@ -149,28 +188,17 @@ async function renderFileList(caseId,box){
    const row=el("div","file-row");
    const name=el("span","small",f.name+" ("+Math.max(1,Math.round(f.size/1024))+" KB)");
    const actions=el("div","file-actions");
-   if(f.type==="application/pdf" || f.name.toLowerCase().endsWith(".pdf")){
-    const read=el("button","read","PDF پڑھیں");
+   const isPdf=f.type==="application/pdf" || f.name.toLowerCase().endsWith(".pdf");
+   const isImage=(f.type||"").startsWith("image/");
+   if(isPdf || isImage){
+    const read=el("button","read",isPdf?(language==="ur"?"PDF پڑھیں":"Read PDF"):(language==="ur"?"تصویر پڑھیں":"Read Image"));
     read.type="button";
     read.addEventListener("click",async()=>{
      let output=row.nextElementSibling;
      if(!output || !output.classList.contains("read-output")){
       output=el("textarea","read-output");output.readOnly=true;row.after(output);
      }
-     output.value="PDF سے متن نکالا جا رہا ہے...";
-     try{
-      if(!window.pdfjsLib)throw new Error("PDF پڑھنے کی لائبریری لوڈ نہیں ہوئی۔ انٹرنیٹ چیک کریں۔");
-      pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-      const data=await f.blob.arrayBuffer();
-      const doc=await pdfjsLib.getDocument({data}).promise;
-      let full="";
-      for(let p=1;p<=doc.numPages;p++){
-       const page=await doc.getPage(p);
-       const tc=await page.getTextContent();
-       full+="\n\n--- صفحہ "+p+" ---\n"+tc.items.map(x=>x.str).join(" ");
-      }
-      output.value=full.trim() || "اس PDF میں قابلِ انتخاب متن نہیں ملا۔ ممکن ہے یہ اسکین شدہ تصویر ہو۔";
-     }catch(err){output.value="PDF نہیں پڑھی جا سکی: "+(err.message||"نامعلوم خرابی");}
+     await readAttachment(f,output);
     });
     actions.append(read);
    }
