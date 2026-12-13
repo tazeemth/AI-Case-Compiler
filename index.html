@@ -182,7 +182,19 @@ function showCases(){
    try{await navigator.clipboard.writeText(aiPrompt.value);prepStatus.textContent=language==="ur"?"تجزیے کا متن کاپی ہو گیا۔ اسے ChatGPT میں پیسٹ کریں۔":"Prompt copied. Paste it into ChatGPT.";}
    catch(e){aiPrompt.focus();aiPrompt.select();prepStatus.textContent=language==="ur"?"متن منتخب کر دیا گیا ہے؛ Copy دبائیں۔":"Text selected; use Copy.";}
   });
-  prepPanel.append(prepStatus,prepNote,aiButton,aiPrompt,copyPrompt,printPrep);
+  const savedAnalysisLabel=el("label","small",language==="ur"?"ChatGPT سے حاصل شدہ مکمل قانونی تجزیہ یہاں پیسٹ کریں":"Paste the complete legal analysis from ChatGPT here");
+  const savedAnalysis=el("textarea","read-output");
+  savedAnalysis.rows=12;
+  savedAnalysis.placeholder=language==="ur"?"اپنا مکمل تجزیہ یہاں پیسٹ کریں...":"Paste your complete analysis here...";
+  savedAnalysis.value=c.aiAnalysis||"";
+  const saveAnalysis=el("button","",language==="ur"?"AI تجزیہ محفوظ کریں":"Save AI Analysis");
+  saveAnalysis.type="button";
+  saveAnalysis.addEventListener("click",()=>{
+   c.aiAnalysis=savedAnalysis.value.trim();
+   saveCases();
+   prepStatus.textContent=language==="ur"?"AI تجزیہ اسی مقدمے کے ساتھ محفوظ ہو گیا۔":"AI analysis saved with this case.";
+  });
+  prepPanel.append(prepStatus,prepNote,aiButton,aiPrompt,copyPrompt,savedAnalysisLabel,savedAnalysis,saveAnalysis,printPrep);
   div.append(prepButton,prepPanel);
   const tools=el("div","case-tools");
   const label=el("label","small",language==="ur"?"اس مقدمے کی PDF یا تصویر منسلک کریں":"Attach PDF or image to this case");
