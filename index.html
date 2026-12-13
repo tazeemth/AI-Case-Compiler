@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ur" dir="rtl">
 <head>
@@ -8,156 +7,184 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f9;color:#172b3a;font-family:Arial,sans-serif}
-header{background:#102b46;color:white;padding:22px;text-align:center}
-header h1{margin:0;font-size:25px}
-header p{margin:8px 0 0}
-main{max-width:850px;margin:22px auto;padding:12px}
-.card{background:white;padding:18px;margin-bottom:16px;border-radius:13px;box-shadow:0 2px 9px #0001}
-h2{font-size:19px}
+header{background:#102b46;color:white;padding:18px;text-align:center}
+header h1{margin:8px 0;font-size:24px}
+main{max-width:900px;margin:18px auto;padding:12px}
+.card{background:white;padding:16px;margin-bottom:15px;border-radius:13px;box-shadow:0 2px 9px #0001}
+h2{font-size:19px;margin-top:0}
 input,select,button{width:100%;padding:12px;margin:7px 0;border:1px solid #ccd6df;border-radius:8px;font-size:16px}
 button{background:#d6a84f;color:#102b46;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#e5edf5;color:#17334d}
+button.danger{background:#fee2e2;color:#991b1b}
 .lang{width:auto;background:white;color:#102b46}
-.case{padding:12px;border-bottom:1px solid #ddd}
-.small{color:#657786;font-size:13px}
+.case{padding:13px 0;border-bottom:1px solid #ddd}
+.case:last-child{border-bottom:0}
+.small{color:#657786;font-size:13px;line-height:1.6}
+.file-row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:7px 0;border-bottom:1px dashed #ddd}
+.file-row a{color:#145da0;overflow-wrap:anywhere}
+.file-actions{display:flex;gap:6px}
+.file-actions button{width:auto;padding:7px 10px;margin:0;font-size:13px}
+.case-tools{background:#f8fafc;padding:10px;border-radius:9px;margin-top:10px}
+.case-tools input[type=file]{background:white;font-size:14px}
+.notice{background:#fff8e7;border-right:4px solid #d6a84f;padding:12px;border-radius:8px}
+.empty{color:#657786;text-align:center;padding:14px}
 </style>
 </head>
 <body>
-
 <header>
 <button class="lang" onclick="changeLang()">English / اردو</button>
 <h1 id="heading">⚖️ AI Case Compiler</h1>
 <p id="subtitle">پاکستان کے وکلاء کے لیے قانونی معاون</p>
 </header>
-
 <main>
 <div class="card">
 <h2 id="welcome">آپ کا ڈیجیٹل قانونی معاون</h2>
-<p id="intro">اپنے مقدمات ایک جگہ منظم کریں۔</p>
+<p id="intro">اپنے مقدمات اور متعلقہ دستاویزات ایک جگہ منظم کریں۔</p>
 </div>
-
 <div class="card">
 <h2 id="newTitle">نیا مقدمہ شامل کریں</h2>
-
 <form id="caseForm">
 <input id="caseName" placeholder="مقدمے کا عنوان" required>
 <input id="court" placeholder="عدالت کا نام">
 <input id="caseNumber" placeholder="کیس نمبر">
-
 <select id="caseType">
 <option value="Civil">سول مقدمہ / Civil</option>
 <option value="Criminal">فوجداری مقدمہ / Criminal</option>
 </select>
-
 <button type="submit" id="saveBtn">مقدمہ محفوظ کریں</button>
 </form>
 </div>
-
 <div class="card">
 <h2 id="listTitle">میرے مقدمات</h2>
 <input id="search" placeholder="مقدمہ تلاش کریں">
 <div id="caseList"></div>
 </div>
-
-<div class="card small" id="notice">
-نوٹ: یہ ابتدائی ورژن ہے۔ ڈیٹا فی الحال اسی براؤزر میں محفوظ ہوگا۔ قانونی تجزیہ، دستاویزات کی جانچ اور کلاؤڈ بیک اپ اگلے مراحل میں شامل کیے جائیں گے۔
+<div class="card notice small" id="notice">
+اہم: مقدمات اور منسلک فائلیں فی الحال اسی موبائل کے اسی براؤزر میں محفوظ ہیں۔ دوسرے موبائل پر خودکار طور پر منتقل یا کلاؤڈ میں بیک اپ نہیں ہوتیں۔ حساس قانونی دستاویزات محفوظ رکھیں۔ یہ ایپ ابھی خودکار قانونی تجزیہ یا قانون/نظائر کی تصدیق فراہم نہیں کرتی۔
 </div>
 </main>
-
 <script>
 let cases=JSON.parse(localStorage.getItem("cases")||"[]");
 let language="ur";
-
+let dbPromise;
+function openDB(){
+ if(!("indexedDB" in window)) return Promise.reject(new Error("اس براؤزر میں فائل اسٹوریج دستیاب نہیں"));
+ if(!dbPromise) dbPromise=new Promise((resolve,reject)=>{
+  const req=indexedDB.open("AICaseCompilerFiles",1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("files"))db.createObjectStore("files",{keyPath:"id"});};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+ });
+ return dbPromise;
+}
+function fileTransaction(mode,action){
+ return openDB().then(db=>new Promise((resolve,reject)=>{
+  const tx=db.transaction("files",mode),store=tx.objectStore("files");
+  const req=action(store);
+  if(req){req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);}
+  else{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);}
+ }));
+}
+function getFiles(caseId){
+ return fileTransaction("readonly",s=>s.getAll()).then(all=>all.filter(f=>f.caseId===caseId));
+}
+function saveFile(record){
+ return fileTransaction("readwrite",s=>s.put(record));
+}
+function removeFile(id){
+ return fileTransaction("readwrite",s=>s.delete(id));
+}
+function saveCases(){localStorage.setItem("cases",JSON.stringify(cases));}
+function makeId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function el(tag,cls,text){
+ const n=document.createElement(tag);
+ if(cls)n.className=cls;
+ if(text!==undefined)n.textContent=text;
+ return n;
+}
 function showCases(){
-let q=document.getElementById("search").value.toLowerCase();
-let list=document.getElementById("caseList");
-let filtered=cases.filter(c=>
-(c.name+" "+c.court+" "+c.number).toLowerCase().includes(q)
-);
-
-list.innerHTML="";
-
-if(filtered.length===0){
-list.innerHTML="<p>کوئی مقدمہ موجود نہیں۔</p>";
-return;
+ const q=document.getElementById("search").value.toLowerCase();
+ const list=document.getElementById("caseList");
+ list.replaceChildren();
+ const filtered=cases.filter(c=>(c.name+" "+c.court+" "+c.number+" "+c.type).toLowerCase().includes(q));
+ if(!filtered.length){list.append(el("p","empty",language==="ur"?"کوئی مقدمہ موجود نہیں۔":"No cases found."));return;}
+ filtered.forEach(c=>{
+  if(!c.id)c.id=makeId();
+  const div=el("div","case");
+  div.append(el("b","",c.name||""),el("div","small",(c.court||"—")+" | "+(c.number||"—")+" | "+c.type));
+  const tools=el("div","case-tools");
+  const label=el("label","small",language==="ur"?"اس مقدمے کی PDF یا تصویر منسلک کریں":"Attach PDF or image to this case");
+  const input=el("input");
+  input.type="file";input.accept=".pdf,image/*";input.multiple=true;
+  input.setAttribute("aria-label",label.textContent);
+  const status=el("div","small","");
+  input.addEventListener("change",async()=>{
+   const files=Array.from(input.files||[]);
+   if(!files.length)return;
+   status.textContent=language==="ur"?"فائل محفوظ ہو رہی ہے...":"Saving files...";
+   try{
+    for(const file of files){
+     await saveFile({id:makeId(),caseId:c.id,name:file.name,type:file.type||"application/octet-stream",size:file.size,blob:file,addedAt:new Date().toISOString()});
+    }
+    input.value="";
+    status.textContent=language==="ur"?"فائلیں اسی براؤزر میں محفوظ ہو گئیں۔":"Files saved in this browser.";
+    renderFileList(c.id,filesBox);
+   }catch(e){status.textContent=(language==="ur"?"فائل محفوظ نہیں ہو سکی: ":"Could not save file: ")+(e.message||"");}
+  });
+  const filesBox=el("div","");
+  tools.append(label,input,status,filesBox);
+  div.append(tools);
+  list.append(div);
+  renderFileList(c.id,filesBox);
+ });
 }
-
-filtered.forEach(c=>{
-let div=document.createElement("div");
-div.className="case";
-
-let title=document.createElement("b");
-title.textContent=c.name;
-
-let details=document.createElement("div");
-details.className="small";
-details.textContent=c.court+" | "+c.number+" | "+c.type;
-
-div.append(title,details);
-list.appendChild(div);
-});
+async function renderFileList(caseId,box){
+ box.replaceChildren();
+ try{
+  const files=await getFiles(caseId);
+  if(!files.length){box.append(el("p","small",language==="ur"?"ابھی کوئی فائل منسلک نہیں۔":"No files attached yet."));return;}
+  files.forEach(f=>{
+   const row=el("div","file-row");
+   const name=el("span","small",f.name+" ("+Math.max(1,Math.round(f.size/1024))+" KB)");
+   const actions=el("div","file-actions");
+   const download=el("button","secondary",language==="ur"?"ڈاؤن لوڈ":"Download");
+   download.type="button";
+   download.addEventListener("click",()=>{
+    const url=URL.createObjectURL(f.blob),a=document.createElement("a");
+    a.href=url;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   });
+   const del=el("button","danger",language==="ur"?"حذف":"Delete");
+   del.type="button";
+   del.addEventListener("click",async()=>{
+    if(!confirm(language==="ur"?"کیا یہ فائل حذف کرنی ہے؟":"Delete this file?"))return;
+    await removeFile(f.id);renderFileList(caseId,box);
+   });
+   actions.append(download,del);row.append(name,actions);box.append(row);
+  });
+ }catch(e){box.append(el("p","small",language==="ur"?"فائلوں کی فہرست نہیں کھل سکی۔":"Could not load file list."));}
 }
-
 document.getElementById("caseForm").addEventListener("submit",function(e){
-e.preventDefault();
-
-cases.unshift({
-name:document.getElementById("caseName").value.trim(),
-court:document.getElementById("court").value.trim(),
-number:document.getElementById("caseNumber").value.trim(),
-type:document.getElementById("caseType").value
+ e.preventDefault();
+ cases.unshift({id:makeId(),name:document.getElementById("caseName").value.trim(),court:document.getElementById("court").value.trim(),number:document.getElementById("caseNumber").value.trim(),type:document.getElementById("caseType").value});
+ saveCases();this.reset();showCases();
 });
-
-localStorage.setItem("cases",JSON.stringify(cases));
-this.reset();
-showCases();
-});
-
 document.getElementById("search").addEventListener("input",showCases);
-
 function changeLang(){
-language=language==="ur"?"en":"ur";
-
-document.documentElement.lang=language;
-document.documentElement.dir=language==="ur"?"rtl":"ltr";
-
-document.getElementById("subtitle").textContent=
-language==="ur"?"پاکستان کے وکلاء کے لیے قانونی معاون":"Legal Assistant for Lawyers in Pakistan";
-
-document.getElementById("welcome").textContent=
-language==="ur"?"آپ کا ڈیجیٹل قانونی معاون":"Your Digital Legal Assistant";
-
-document.getElementById("intro").textContent=
-language==="ur"?"اپنے مقدمات ایک جگہ منظم کریں۔":"Manage all your cases in one place.";
-
-document.getElementById("newTitle").textContent=
-language==="ur"?"نیا مقدمہ شامل کریں":"Add New Case";
-
-document.getElementById("caseName").placeholder=
-language==="ur"?"مقدمے کا عنوان":"Case Title";
-
-document.getElementById("court").placeholder=
-language==="ur"?"عدالت کا نام":"Court Name";
-
-document.getElementById("caseNumber").placeholder=
-language==="ur"?"کیس نمبر":"Case Number";
-
-document.getElementById("saveBtn").textContent=
-language==="ur"?"مقدمہ محفوظ کریں":"Save Case";
-
-document.getElementById("listTitle").textContent=
-language==="ur"?"میرے مقدمات":"My Cases";
-
-document.getElementById("search").placeholder=
-language==="ur"?"مقدمہ تلاش کریں":"Search Cases";
-
-document.getElementById("notice").textContent=
-language==="ur"?
-"نوٹ: ڈیٹا فی الحال اسی براؤزر میں محفوظ ہوگا۔ قانونی تجزیہ اور کلاؤڈ بیک اپ اگلے مراحل میں شامل ہوں گے۔":
-"Note: Data is currently stored in this browser. Legal analysis and cloud backup will be added in later stages.";
-
-showCases();
+ language=language==="ur"?"en":"ur";
+ document.documentElement.lang=language;document.documentElement.dir=language==="ur"?"rtl":"ltr";
+ document.getElementById("subtitle").textContent=language==="ur"?"پاکستان کے وکلاء کے لیے قانونی معاون":"Legal Assistant for Lawyers in Pakistan";
+ document.getElementById("welcome").textContent=language==="ur"?"آپ کا ڈیجیٹل قانونی معاون":"Your Digital Legal Assistant";
+ document.getElementById("intro").textContent=language==="ur"?"اپنے مقدمات اور متعلقہ دستاویزات ایک جگہ منظم کریں۔":"Organize your cases and related documents in one place.";
+ document.getElementById("newTitle").textContent=language==="ur"?"نیا مقدمہ شامل کریں":"Add New Case";
+ document.getElementById("caseName").placeholder=language==="ur"?"مقدمے کا عنوان":"Case Title";
+ document.getElementById("court").placeholder=language==="ur"?"عدالت کا نام":"Court Name";
+ document.getElementById("caseNumber").placeholder=language==="ur"?"کیس نمبر":"Case Number";
+ document.getElementById("saveBtn").textContent=language==="ur"?"مقدمہ محفوظ کریں":"Save Case";
+ document.getElementById("listTitle").textContent=language==="ur"?"میرے مقدمات":"My Cases";
+ document.getElementById("search").placeholder=language==="ur"?"مقدمہ تلاش کریں":"Search Cases";
+ document.getElementById("notice").textContent=language==="ur"?"اہم: مقدمات اور منسلک فائلیں فی الحال اسی موبائل کے اسی براؤزر میں محفوظ ہیں۔ دوسرے موبائل پر خودکار طور پر منتقل یا کلاؤڈ میں بیک اپ نہیں ہوتیں۔ حساس قانونی دستاویزات محفوظ رکھیں۔ یہ ایپ ابھی خودکار قانونی تجزیہ یا قانون/نظائر کی تصدیق فراہم نہیں کرتی۔":"Important: Cases and attached files are currently stored only in this browser on this device. They are not automatically synced or backed up to the cloud. Keep sensitive legal documents secure. Automated legal analysis and verification of laws/cases are not yet available.";
+ showCases();
 }
-
 showCases();
 </script>
 </body>
