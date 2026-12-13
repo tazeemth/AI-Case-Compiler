@@ -141,7 +141,48 @@ function showCases(){
   const printPrep=el("button","secondary",language==="ur"?"تیاری رپورٹ پرنٹ کریں":"Print Preparation Report");
   printPrep.type="button";
   printPrep.addEventListener("click",()=>printCasePrep(c));
-  prepPanel.append(prepStatus,prepNote,printPrep);
+  const aiButton=el("button","",language==="ur"?"AI سے قانونی تجزیہ تیار کریں":"Prepare AI Legal Analysis");
+  aiButton.type="button";
+  const aiPrompt=el("textarea","read-output");
+  aiPrompt.rows=10;
+  aiPrompt.hidden=true;
+  aiPrompt.readOnly=true;
+  const copyPrompt=el("button","secondary",language==="ur"?"تجزیے کا متن کاپی کریں":"Copy Analysis Prompt");
+  copyPrompt.type="button";
+  copyPrompt.hidden=true;
+  aiButton.addEventListener("click",()=>{
+   const p=c.prep||{};
+   const ur=language==="ur";
+   const parts=ur?[
+    "آپ پاکستان کے وکیل کے لیے قانونی تحقیقی معاون ہیں۔ درج ذیل مقدمے کا محتاط، غیر حتمی تجزیہ کریں۔ صرف فراہم کردہ معلومات پر انحصار کریں؛ کوئی قانون، دفعہ یا عدالتی نظیر گھڑیں نہیں۔ جہاں معلومات ناکافی ہوں وہاں سوالات لکھیں۔",
+    "مقدمے کی تفصیل: "+(c.name||"—")+"؛ عدالت: "+(c.court||"—")+"؛ کیس نمبر: "+(c.number||"—")+"؛ نوعیت: "+(c.type||"—"),
+    "مقدمے کا خلاصہ / دستاویزات کا متن:\\n"+(p.summary||"درج نہیں"),
+    "اہم واقعات اور تاریخیں:\\n"+(p.facts||"درج نہیں"),
+    "قانونی سوالات:\\n"+(p.issues||"درج نہیں"),
+    "ہمارے دلائل:\\n"+(p.arguments||"درج نہیں"),
+    "مخالف فریق کے ممکنہ دلائل:\\n"+(p.opponent||"درج نہیں"),
+    "اگلی پیشی کی تیاری:\\n"+(p.hearing||"درج نہیں"),
+    "جواب اس ترتیب سے دیں: (1) مختصر خلاصہ (2) اہم قانونی سوالات (3) مضبوط نکات (4) کمزوریاں اور خطرات (5) مخالف فریق کے ممکنہ دلائل اور جوابات (6) مزید درکار حقائق/دستاویزات (7) اگلی پیشی کی چیک لسٹ۔ پاکستان کے متعلقہ قانون یا نظیر کا حوالہ صرف اسی صورت دیں جب مستند ماخذ اور درستگی کی تصدیق ممکن ہو؛ بصورت دیگر واضح طور پر 'تصدیق درکار' لکھیں۔ یہ حتمی قانونی رائے نہیں۔"
+   ]:[
+    "You are a careful legal research assistant for a lawyer practising in Pakistan. Analyse only the information supplied. Do not invent statutes, sections, case citations or facts. Identify missing information and label anything unverified.",
+    "Case: "+(c.name||"—")+"; Court: "+(c.court||"—")+"; Case number: "+(c.number||"—")+"; Type: "+(c.type||"—"),
+    "Case summary / document text:\\n"+(p.summary||"Not provided"),
+    "Key facts and dates:\\n"+(p.facts||"Not provided"),
+    "Legal issues:\\n"+(p.issues||"Not provided"),
+    "Our arguments:\\n"+(p.arguments||"Not provided"),
+    "Likely opposing arguments:\\n"+(p.opponent||"Not provided"),
+    "Next hearing checklist:\\n"+(p.hearing||"Not provided"),
+    "Respond with: (1) concise case summary (2) legal issues (3) strengths (4) weaknesses and risks (5) likely opposing arguments and responses (6) missing facts/documents (7) next-hearing checklist. Cite Pakistani law or precedent only when you can identify an authoritative source and verify it; otherwise mark it 'verification required'. This is not a final legal opinion."
+   ];
+   aiPrompt.value=parts.join("\\n\\n");
+   aiPrompt.hidden=false;copyPrompt.hidden=false;
+   aiPrompt.scrollIntoView({behavior:"smooth",block:"center"});
+  });
+  copyPrompt.addEventListener("click",async()=>{
+   try{await navigator.clipboard.writeText(aiPrompt.value);prepStatus.textContent=language==="ur"?"تجزیے کا متن کاپی ہو گیا۔ اسے ChatGPT میں پیسٹ کریں۔":"Prompt copied. Paste it into ChatGPT.";}
+   catch(e){aiPrompt.focus();aiPrompt.select();prepStatus.textContent=language==="ur"?"متن منتخب کر دیا گیا ہے؛ Copy دبائیں۔":"Text selected; use Copy.";}
+  });
+  prepPanel.append(prepStatus,prepNote,aiButton,aiPrompt,copyPrompt,printPrep);
   div.append(prepButton,prepPanel);
   const tools=el("div","case-tools");
   const label=el("label","small",language==="ur"?"اس مقدمے کی PDF یا تصویر منسلک کریں":"Attach PDF or image to this case");
