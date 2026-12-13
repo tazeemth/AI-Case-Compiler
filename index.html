@@ -138,7 +138,10 @@ function showCases(){
    prepPanel.append(label,area);
   });
   const prepNote=el("p","small",language==="ur"?"یہ نوٹس اسی موبائل کے براؤزر میں محفوظ ہوتے ہیں۔ یہ خودکار AI قانونی رائے نہیں ہیں؛ قوانین اور نظائر کی تصدیق اصل ذرائع سے کریں۔":"These notes are saved in this browser on this device. They are not AI legal opinions; verify laws and precedents from authoritative sources.");
-  prepPanel.append(prepStatus,prepNote);
+  const printPrep=el("button","secondary",language==="ur"?"تیاری رپورٹ پرنٹ کریں":"Print Preparation Report");
+  printPrep.type="button";
+  printPrep.addEventListener("click",()=>printCasePrep(c));
+  prepPanel.append(prepStatus,prepNote,printPrep);
   div.append(prepButton,prepPanel);
   const tools=el("div","case-tools");
   const label=el("label","small",language==="ur"?"اس مقدمے کی PDF یا تصویر منسلک کریں":"Attach PDF or image to this case");
@@ -165,6 +168,22 @@ function showCases(){
   list.append(div);
   renderFileList(c.id,filesBox);
  });
+}
+function escapeReportText(value){
+ return String(value||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function printCasePrep(c){
+ const labels=language==="ur"?
+  [["summary","مقدمے کا خلاصہ"],["facts","اہم واقعات اور تاریخیں"],["issues","قانونی سوالات / تنازعات"],["arguments","اپنے دلائل"],["opponent","مخالف فریق کے ممکنہ دلائل"],["hearing","اگلی پیشی کی تیاری"]]:
+  [["summary","Case Summary"],["facts","Key Facts and Dates"],["issues","Legal Issues / Questions"],["arguments","Your Arguments"],["opponent","Likely Opposing Arguments"],["hearing","Next Hearing Checklist"]];
+ const sections=labels.map(([key,label])=>"<section><h2>"+label+"</h2><p>"+escapeReportText(c.prep&&c.prep[key]||"—").replace(/\\n/g,"<br>")+"</p></section>").join("");
+ const title=language==="ur"?"مقدمے کی تیاری رپورٹ":"Case Preparation Report";
+ const details=escapeReportText(c.name)+" | "+escapeReportText(c.court||"—")+" | "+escapeReportText(c.number||"—")+" | "+escapeReportText(c.type||"");
+ const w=window.open("","_blank");
+ if(!w){alert(language==="ur"?"پرنٹ ونڈو نہیں کھلی۔ براہِ کرم براؤزر میں Pop-ups کی اجازت دیں۔":"Print window was blocked. Please allow pop-ups in your browser.");return;}
+ w.document.open();
+ w.document.write("<!doctype html><html lang='"+(language==="ur"?"ur":"en")+"' dir='"+(language==="ur"?"rtl":"ltr")+"'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>"+title+"</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#172b3a;line-height:1.8}h1{font-size:22px;border-bottom:2px solid #d6a84f;padding-bottom:10px}h2{font-size:17px;margin-bottom:4px}section{border-bottom:1px solid #ddd;padding:8px 0;white-space:normal}.meta{color:#536575;font-size:13px}.warning{margin-top:22px;font-size:12px;color:#6b7280}@media print{button{display:none}}</style></head><body><h1>"+title+"</h1><p class='meta'>"+details+"</p>"+sections+"<p class='warning'>"+(language==="ur"?"نوٹ: یہ رپورٹ آپ کے درج کردہ نوٹس پر مبنی ہے۔ قانون اور عدالتی نظائر کی تصدیق اصل مستند ذرائع سے کریں۔":"Note: This report is based on your notes. Verify laws and precedents from authoritative original sources.")+"</p><script>window.onload=function(){window.focus();window.print();};<\/script></body></html>");
+ w.document.close();
 }
 function prepareOcrCanvas(source){
  const scale=Math.min(3,2800/Math.max(source.width,source.height));
