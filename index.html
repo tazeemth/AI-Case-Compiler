@@ -197,9 +197,9 @@ async function readAttachment(f,output){
    const source=document.createElement("canvas");
    source.width=bitmap.width;source.height=bitmap.height;
    source.getContext("2d").drawImage(bitmap,0,0);
-   pageText=await recognizeCanvas(worker,source);
+   const imageText=await recognizeCanvas(worker,source);
    bitmap.close();source.width=0;source.height=0;
-   text=pageText;
+   text=imageText;
   }
   output.value=text.trim() || (language==="ur"?"متن نہیں ملا۔ تصویر صاف اور سیدھی رکھ کر دوبارہ کوشش کریں۔":"No text found. Try a clear, upright image.");
  }catch(err){
