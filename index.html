@@ -189,7 +189,8 @@ async function renderFileList(caseId,box){
    const name=el("span","small",f.name+" ("+Math.max(1,Math.round(f.size/1024))+" KB)");
    const actions=el("div","file-actions");
    const isPdf=f.type==="application/pdf" || f.name.toLowerCase().endsWith(".pdf");
-   const isImage=(f.type||"").startsWith("image/");
+   const imageName=(f.name||"").toLowerCase();
+   const isImage=(f.type||"").toLowerCase().startsWith("image/") || /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(imageName);
    if(isPdf || isImage){
     const read=el("button","read",isPdf?(language==="ur"?"PDF پڑھیں":"Read PDF"):(language==="ur"?"تصویر پڑھیں":"Read Image"));
     read.type="button";
