@@ -28,7 +28,8 @@ button.danger{background:#fee2e2;color:#991b1b}
 .case-tools input[type=file]{background:white;font-size:14px}
 .notice{background:#fff8e7;border-right:4px solid #d6a84f;padding:12px;border-radius:8px}
 .empty{color:#657786;text-align:center;padding:14px}
-.read-output{width:100%;min-height:150px;padding:10px;border:1px solid #ccd6df;border-radius:8px;direction:rtl;font-size:14px;line-height:1.7}.file-actions button.read{background:#dcefe5;color:#14532d}\n</style>
+.read-output{width:100%;min-height:150px;padding:10px;border:1px solid #ccd6df;border-radius:8px;direction:rtl;font-size:14px;line-height:1.7}.file-actions button.read{background:#dcefe5;color:#14532d}\n.read-output{width:100%;min-height:150px;padding:10px;border:1px solid #ccd6df;border-radius:8px;direction:rtl;font-size:14px;line-height:1.7}
+</style>
 </head>
 <body>
 <header>
@@ -63,6 +64,7 @@ button.danger{background:#fee2e2;color:#991b1b}
 اہم: مقدمات اور منسلک فائلیں فی الحال اسی موبائل کے اسی براؤزر میں محفوظ ہیں۔ دوسرے موبائل پر خودکار طور پر منتقل یا کلاؤڈ میں بیک اپ نہیں ہوتیں۔ حساس قانونی دستاویزات محفوظ رکھیں۔ یہ ایپ ابھی خودکار قانونی تجزیہ یا قانون/نظائر کی تصدیق فراہم نہیں کرتی۔
 </div>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
 let cases=JSON.parse(localStorage.getItem("cases")||"[]");
 let language="ur";
@@ -147,6 +149,31 @@ async function renderFileList(caseId,box){
    const row=el("div","file-row");
    const name=el("span","small",f.name+" ("+Math.max(1,Math.round(f.size/1024))+" KB)");
    const actions=el("div","file-actions");
+   if(f.type==="application/pdf" || f.name.toLowerCase().endsWith(".pdf")){
+    const read=el("button","read","PDF پڑھیں");
+    read.type="button";
+    read.addEventListener("click",async()=>{
+     let output=row.nextElementSibling;
+     if(!output || !output.classList.contains("read-output")){
+      output=el("textarea","read-output");output.readOnly=true;row.after(output);
+     }
+     output.value="PDF سے متن نکالا جا رہا ہے...";
+     try{
+      if(!window.pdfjsLib)throw new Error("PDF پڑھنے کی لائبریری لوڈ نہیں ہوئی۔ انٹرنیٹ چیک کریں۔");
+      pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const data=await f.blob.arrayBuffer();
+      const doc=await pdfjsLib.getDocument({data}).promise;
+      let full="";
+      for(let p=1;p<=doc.numPages;p++){
+       const page=await doc.getPage(p);
+       const tc=await page.getTextContent();
+       full+="\n\n--- صفحہ "+p+" ---\n"+tc.items.map(x=>x.str).join(" ");
+      }
+      output.value=full.trim() || "اس PDF میں قابلِ انتخاب متن نہیں ملا۔ ممکن ہے یہ اسکین شدہ تصویر ہو۔";
+     }catch(err){output.value="PDF نہیں پڑھی جا سکی: "+(err.message||"نامعلوم خرابی");}
+    });
+    actions.append(read);
+   }
    const download=el("button","secondary",language==="ur"?"ڈاؤن لوڈ":"Download");
    download.type="button";
    download.addEventListener("click",()=>{
