@@ -115,6 +115,31 @@ function showCases(){
   if(!c.id)c.id=makeId();
   const div=el("div","case");
   div.append(el("b","",c.name||""),el("div","small",(c.court||"—")+" | "+(c.number||"—")+" | "+c.type));
+  const prepButton=el("button","secondary",language==="ur"?"مقدمے کی تیاری / نوٹس":"Case Preparation / Notes");
+  prepButton.type="button";
+  const prepPanel=el("div","case-tools");
+  prepPanel.hidden=true;
+  prepButton.addEventListener("click",()=>{prepPanel.hidden=!prepPanel.hidden;});
+  const prepFields=[
+   ["summary",language==="ur"?"مقدمے کا خلاصہ":"Case Summary",language==="ur"?"یہاں OCR سے حاصل شدہ متن یا مقدمے کا خلاصہ لکھیں":"Paste OCR text or write a case summary"],
+   ["facts",language==="ur"?"اہم واقعات اور تاریخیں":"Key Facts and Dates",language==="ur"?"واقعات ترتیب وار لکھیں":"Write the facts in chronological order"],
+   ["issues",language==="ur"?"قانونی سوالات / تنازعات":"Legal Issues / Questions",language==="ur"?"عدالت کے سامنے اہم قانونی سوالات":"List the legal questions before the court"],
+   ["arguments",language==="ur"?"اپنے دلائل":"Your Arguments",language==="ur"?"اپنے دلائل اور متعلقہ دستاویزات درج کریں":"Write your arguments and supporting documents"],
+   ["opponent",language==="ur"?"مخالف فریق کے ممکنہ دلائل":"Likely Opposing Arguments",language==="ur"?"مخالف فریق کے ممکنہ مؤقف اور جواب":"Note likely opposing points and your response"],
+   ["hearing",language==="ur"?"اگلی پیشی کی تیاری":"Next Hearing Checklist",language==="ur"?"ضروری دستاویزات، گواہ اور اگلے اقدامات":"Documents, witnesses, and next steps"]
+  ];
+  const prepStatus=el("p","small","");
+  prepFields.forEach(([key,labelText,placeholder])=>{
+   const label=el("label","small",labelText);
+   const area=el("textarea","read-output");
+   area.rows=4;area.placeholder=placeholder;area.value=(c.prep&&c.prep[key])||"";
+   area.addEventListener("input",()=>{if(!c.prep)c.prep={};c.prep[key]=area.value;saveCases();prepStatus.textContent=language==="ur"?"محفوظ ہو رہا ہے...":"Saving...";});
+   area.addEventListener("change",()=>{prepStatus.textContent=language==="ur"?"محفوظ ہو گیا":"Saved";});
+   prepPanel.append(label,area);
+  });
+  const prepNote=el("p","small",language==="ur"?"یہ نوٹس اسی موبائل کے براؤزر میں محفوظ ہوتے ہیں۔ یہ خودکار AI قانونی رائے نہیں ہیں؛ قوانین اور نظائر کی تصدیق اصل ذرائع سے کریں۔":"These notes are saved in this browser on this device. They are not AI legal opinions; verify laws and precedents from authoritative sources.");
+  prepPanel.append(prepStatus,prepNote);
+  div.append(prepButton,prepPanel);
   const tools=el("div","case-tools");
   const label=el("label","small",language==="ur"?"اس مقدمے کی PDF یا تصویر منسلک کریں":"Attach PDF or image to this case");
   const input=el("input");
